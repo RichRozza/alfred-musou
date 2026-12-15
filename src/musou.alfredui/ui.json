@@ -1,0 +1,133 @@
+{
+  "bundleid": "com.ilveri.musou.alfredui",
+  "iconpath": "../icon.png",
+  "log": {
+    "level": "info",
+    "internal": true
+  },
+  "colours": {
+    "deckbg": "#000000",
+    "sidebarbg": "#00000077",
+    "cardbg": "#141418CC",
+    "cardactive": "#2A2418E6",
+    "bannerbg": "#1F1A12E6",
+    "gold": "#E8B968",
+    "green": "#4ADE80",
+    "amber": "#FBBF24",
+    "muted": "#9A9AA6",
+    "subtle": "#6B6B76"
+  },
+  "pulse": {
+    "interval": 2,
+    "intervalmode": "regular",
+    "src": "scripts/refresh-state"
+  },
+  "window": {
+    "id": "musouDeckWindow",
+    "title": "Musou",
+    "appearance": "dark",
+    "size": {
+      "width": 920,
+      "height": 580
+    },
+    "root": {
+      "type": "view",
+      "layout": "border",
+      "background": "deckbg",
+      "events": [
+        {
+          "triggers": "preload",
+          "action": {
+            "type": "script",
+            "src": "scripts/refresh-state"
+          }
+        }
+      ],
+      "shortcuts": [
+        {
+          "shortcut": "⎋",
+          "action": {
+            "type": "function",
+            "src": "musouDeckWindow",
+            "args": "close"
+          }
+        },
+        {
+          "shortcut": "1",
+          "action": {
+            "type": "script",
+            "src": "scripts/run-deck-action",
+            "args": "work-focus"
+          }
+        },
+        {
+          "shortcut": "2",
+          "action": {
+            "type": "script",
+            "src": "scripts/run-deck-action",
+            "args": "follow-mouse"
+          }
+        },
+        {
+          "shortcut": "3",
+          "action": {
+            "type": "script",
+            "src": "scripts/run-deck-action",
+            "args": "away"
+          }
+        },
+        {
+          "shortcut": "4",
+          "action": {
+            "type": "script",
+            "src": "scripts/run-deck-action",
+            "args": "custom"
+          }
+        },
+        {
+          "shortcut": " ",
+          "action": {
+            "type": "script",
+            "src": "scripts/run-deck-action",
+            "args": "toggle-blackout"
+          }
+        },
+        {
+          "shortcut": "V",
+          "action": {
+            "type": "script",
+            "src": "scripts/run-deck-action",
+            "args": "toggle-video-only"
+          }
+        },
+        {
+          "shortcut": "P",
+          "action": {
+            "type": "script",
+            "src": "scripts/run-deck-action",
+            "args": "pin"
+          }
+        },
+        {
+          "shortcut": "R",
+          "action": {
+            "type": "script",
+            "src": "scripts/refresh-state"
+          }
+        },
+        {
+          "shortcut": "⌘,",
+          "action": {
+            "type": "script",
+            "src": "scripts/run-deck-action",
+            "args": "settings"
+          }
+        }
+      ],
+      "components": [
+        "{file:components/deck_main.json}",
+        "{file:components/status_sidebar.json}"
+      ]
+    }
+  }
+}

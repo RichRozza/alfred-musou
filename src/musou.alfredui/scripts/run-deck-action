@@ -1,0 +1,99 @@
+#!/usr/bin/osascript -l JavaScript
+ObjC.import("Foundation");
+
+eval?.(
+  $.NSString.stringWithContentsOfFileEncodingError(
+    "./scripts/common",
+    $.NSUTF8StringEncoding,
+    undefined
+  ).js
+);
+
+const ACTION_LABELS = {
+  "work-focus": "Toggled Work Focus",
+  "follow-mouse": "Selected Follow the Mouse",
+  away: "Selected Away mode",
+  custom: "Selected Custom mode",
+  blackout: "Blacked out screens",
+  dismiss: "Woke screens",
+  pin: "Toggled pinned window",
+  "only-video": "Enabled Only the Video",
+  "toggle-video-only": "Toggled Only the Video",
+  "toggle-rest-bars": "Toggled Rest Browser Bars",
+  "shade-black": "Shade: Pure Black",
+  "shade-dim-75": "Shade: Dim 75%",
+  "shade-dim-50": "Shade: Dim 50%",
+  "effect-instant": "Shader: Instant",
+  "effect-fade": "Shader: Fade",
+  "effect-dissolve": "Shader: Dissolve",
+  "effect-snap": "Shader: Snap",
+  "effect-fluid": "Shader: Fluid",
+  "effect-aperture": "Shader: Aperture",
+  "effect-burn": "Shader: Burn",
+  "effect-eclipse": "Shader: Eclipse",
+  "effect-blackhole": "Shader: Black Hole",
+  "pause-15m": "Paused for 15 minutes",
+  "pause-1h": "Paused for 1 hour",
+  "pause-tomorrow": "Paused until tomorrow",
+  resume: "Resumed Musou",
+  "toggle-display-1": "Toggled Display 1",
+  "toggle-display-2": "Toggled Display 2",
+  "toggle-display-3": "Toggled Display 3",
+  "toggle-display-4": "Toggled Display 4",
+  settings: "Opened Musou Settings",
+  panel: "Opened Control Panel",
+};
+
+function openURL(url, foreground) {
+  if (envVar("MUSOU_TEST_DRY_RUN") === "1") return;
+  const args = foreground ? [url] : ["-g", url];
+  runCmd("/usr/bin/open", args);
+}
+
+function run(argv) {
+  const requested = argv && argv.length > 0 ? String(argv[0]).trim() : "";
+  const ctx = loadDeckContext();
+
+  if (!ctx.installed) {
+    openURL(DOWNLOAD_URL, true);
+    return JSON.stringify(buildDeckUpdate(ctx, "Opened musouapp.com", false));
+  }
+
+  let action = requested;
+  if (action === "banner-action") {
+    if (!ctx.allowURLAutomation) {
+      action = "settings";
+    } else if (!ctx.running) {
+      if (envVar("MUSOU_TEST_DRY_RUN") !== "1") {
+        runCmd("/usr/bin/open", ["-a", ctx.appPath]);
+      }
+      return JSON.stringify(buildDeckUpdate(ctx, "Launching Musou…", true));
+    } else {
+      action = "panel";
+    }
+  } else if (action === "toggle-blackout") {
+    const shown = Boolean(ctx.snapshot && ctx.snapshot.geometry && ctx.snapshot.geometry.overlayShown);
+    action = shown ? "dismiss" : "blackout";
+  }
+
+  if (!ALLOWED_URL_ACTIONS.has(action)) {
+    return JSON.stringify(buildDeckUpdate(ctx, `Unsupported action: ${action}`, false));
+  }
+
+  const isUIOnly = action === "settings" || action === "panel";
+  if (!isUIOnly && !ctx.allowURLAutomation) {
+    openURL("musou://settings", true);
+    return JSON.stringify(
+      buildDeckUpdate(ctx, "Enable Allow URL automation in Settings > More", false)
+    );
+  }
+
+  openURL(`musou://${action}`, isUIOnly);
+  if (envVar("MUSOU_TEST_DRY_RUN") !== "1") {
+    $.NSThread.sleepForTimeInterval(0.06);
+  }
+  const fresh = loadDeckContext();
+  return JSON.stringify(
+    buildDeckUpdate(fresh, ACTION_LABELS[action] || `Ran ${action}`, true)
+  );
+}

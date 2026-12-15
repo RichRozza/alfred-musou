@@ -1,37 +1,39 @@
 # Musou for Alfred
 
-Control [Musou for Mac](https://musouapp.com/?ref=alfred) directly from Alfred to isolate your active window, pin a side-by-side reference, black out browser clutter around playing videos, drop idle monitors to pure `#000000` black, and send local `oledctl` alerts from scripts or coding agents.
+Control [Musou for Mac](https://musouapp.com) directly inside Alfred — now with a **native Alfred 6 Control Deck** (`musou.alfredui`) alongside the instant Script Filter (`musoucmd`) and local `oledctl` agent alerts (`musoualert`).
 
 ## Requirements
 
 - macOS 14.2 or later on Apple silicon (`M1` or later)
-- Alfred 5 with Powerpack
-- [Musou for Mac](https://musouapp.com/?ref=alfred) `1.2.0` or later (`4.0 MB` native Swift and 120 Hz Metal, 7-day full trial with no account or card, then `$0` free forever on 1 screen, with one-time licenses and zero subscriptions)
+- **Alfred 6** with Powerpack for `Musou.alfredworkflow` (embedded Native UI Deck), or **Alfred 5 / 6** with Powerpack for `Musou-Alfred5.alfredworkflow` (classic Script Filter)
+- [Musou for Mac](https://musouapp.com) `1.4.1` or later (`2.6 MB` native Swift and 120 Hz Metal, 7-day full trial with no account or card, then `$0` free forever on 1 screen; gracefully falls back on `1.4.0`)
 
 ## Setup
 
-1. Download `Musou.alfredworkflow` from the [latest GitHub Release](https://github.com/RichRozza/alfred-musou/releases/latest) and double-click to install it in Alfred.
+1. Download `Musou.alfredworkflow` (Alfred 6) or `Musou-Alfred5.alfredworkflow` (Alfred 5/6) from the [latest GitHub Release](https://github.com/RichRozza/alfred-musou/releases/latest) and double-click to install it in Alfred.
 2. Open **Musou > Settings > More > Automation** and enable **Allow URL automation** (disabled by default for safety).
-3. *(Optional)* Open the workflow in Alfred Preferences to assign custom Hotkeys or change the default keywords (`musou` and `musoualert`) in Workflow Configuration.
+3. *(Optional)* Open the workflow in Alfred Preferences to assign custom Hotkeys or change the default keywords (`musou`, `musoucmd`, and `musoualert`) in Workflow Configuration.
 
 ## Usage
 
-### Main Command Palette (`musou`)
+### Native Alfred 6 Control Deck (`musou`)
 
-Type `musou` followed by any search term (`work`, `pin`, `video`, `blackout`, `wake`, `follow`, `away`, `panel`, `settings`):
+Type `musou` and press <kbd>↩</kbd> to open the embedded dark-glass **Musou Control Deck** (`launchmode: 0`) directly inside Alfred:
 
-- **Toggle Work Focus:** Drop everything outside your active window to pure `#000000` black inside your current Space.
-- **Black out Screens:** Immediately drop all covered displays to pure `#000000` black.
-- **Toggle Pin Active Window:** Keep your current window lit beside your active work during Work Focus.
-- **Enable Video Mode (Only the Video):** Black out browser chrome, sidebars, and surrounding desktop clutter around your playing video.
-- **Wake Screens:** Instantly lift any active blackout and restore your desktop.
-- **Follow the Mouse:** Keep only the display under your cursor lit while idle displays go black.
-- **Away Mode:** Black out displays when stepping away without disconnecting monitors or scrambling window layouts.
-- **Open Musou Control Panel / Settings:** Jump directly to Musou's panel or preferences.
+- **Modes (<kbd>1</kbd>–<kbd>4</kbd>):** Switch instantly between `Work Focus`, `Follow the Mouse`, `Away`, and `Custom`.
+- **Quick Actions:** `Black out Now`, `Wake Screens` (<kbd>Space</kbd> toggles blackout/wake), `Pin Window` (<kbd>P</kbd>), and `Only the Video` (<kbd>V</kbd>).
+- **Shade & Browser Bars:** Switch between `Pure Black`, `Dim 75%`, `Dim 50%`, and toggle `Rest Bars`.
+- **120 Hz Metal Wake Shaders:** Pick any of Musou's 9 effects (`Instant`, `Fade`, `Dissolve`, `Snap`, `Fluid`, `Aperture`, `Burn`, `Eclipse`, `Black Hole`).
+- **Pause & Preferences:** `Pause 15m`, `Pause 1h`, `Tomorrow`, `Resume`, and `Settings…` (<kbd>⌘</kbd><kbd>,</kbd>).
+- **Live Status Sidebar:** Polls `oledctl status --json` (`<15 ms`) to display active mode, blackout state, pinned windows, OLED rested time today & all-time, and clickable per-display toggles (`toggle-display-1`..`4`). Press <kbd>⎋</kbd> to close.
 
-### Send Agent Alerts (`musou alert <message>` or `musoualert <message>`)
+### Classic Quick Commands (`musoucmd`)
 
-Send a local alert through Musou's bundled `oledctl news` binary so long builds or AI coding agents gently wake your screen when finished.
+Type `musoucmd` followed by any search term (`work`, `pin`, `video`, `blackout`, `wake`, `follow`, `away`, `custom`, `dim`, `eclipse`, `pause`, `settings`) and press <kbd>↩</kbd> to run any action in under a second without opening the visual deck.
+
+### Send Agent Alerts (`musoualert <message>`)
+
+Type `musoualert <message>` and press <kbd>↩</kbd> to send a local alert through Musou's bundled `oledctl news` binary so long builds or AI agent tasks gently wake your screen when finished.
 
 ### Optional Hotkeys
 
@@ -39,6 +41,6 @@ Five unassigned Hotkey triggers are included in the workflow canvas (`Toggle Wor
 
 ## Technical Notes
 
-- **Zero External Dependencies:** Runs strictly on built-in macOS JXA (`/usr/bin/osascript -l JavaScript`) and `/bin/zsh` (no Python, Node, or Homebrew required).
-- **Focus Safe:** Background triggers call `/usr/bin/open -g` so toggling Work Focus or pinning a window never steals frontmost focus.
+- **Zero Compiled Binaries or External Dependencies:** Runs strictly on built-in macOS JXA (`/usr/bin/osascript -l JavaScript`) and `/bin/zsh` (no Python, Node, or Homebrew required).
+- **Focus Safe:** Background triggers call `/usr/bin/open -g` so toggling modes or pinning a window never steals frontmost focus.
 - **No Auto-Updater:** Updates follow the standard Alfred Gallery / GitHub release flow.

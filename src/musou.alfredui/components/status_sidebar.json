@@ -1,0 +1,191 @@
+{
+  "constraints": {
+    "region": "right",
+    "size": {
+      "width": 260
+    }
+  },
+  "type": "view",
+  "layout": "inline",
+  "direction": "vertical",
+  "background": "sidebarbg",
+  "padding": 16,
+  "spacing": 12,
+  "components": [
+    {
+      "type": "view",
+      "layout": "border",
+      "components": [
+        {
+          "constraints": {
+            "region": "left"
+          },
+          "type": "label",
+          "text": "LIVE STATUS",
+          "colour": "muted",
+          "font": {
+            "size": 10,
+            "weight": "bold"
+          }
+        },
+        {
+          "constraints": {
+            "region": "right"
+          },
+          "id": "sidebarVersion",
+          "type": "label",
+          "text": "Musou",
+          "colour": "subtle",
+          "font": {
+            "size": 10
+          }
+        }
+      ]
+    },
+    {
+      "type": "view",
+      "layout": "inline",
+      "direction": "vertical",
+      "background": "cardbg",
+      "cornerradius": 10,
+      "padding": 12,
+      "spacing": 4,
+      "components": [
+        {
+          "id": "sidebarStatus",
+          "type": "label",
+          "text": "Connecting…",
+          "colour": "gold",
+          "font": {
+            "size": 15,
+            "weight": "bold"
+          }
+        },
+        {
+          "id": "sidebarMode",
+          "type": "label",
+          "text": "Mode: —",
+          "font": {
+            "size": 12
+          }
+        },
+        {
+          "id": "sidebarDetail",
+          "type": "label",
+          "text": "Shade: —",
+          "colour": "muted",
+          "font": {
+            "size": 11
+          }
+        },
+        {
+          "id": "sidebarPinned",
+          "type": "label",
+          "text": "Pinned: None",
+          "colour": "muted",
+          "font": {
+            "size": 11
+          }
+        }
+      ]
+    },
+    {
+      "type": "view",
+      "layout": "inline",
+      "direction": "vertical",
+      "background": "cardbg",
+      "cornerradius": 10,
+      "padding": 12,
+      "spacing": 2,
+      "components": [
+        {
+          "type": "label",
+          "text": "OLED RESTED TODAY",
+          "colour": "muted",
+          "font": {
+            "size": 10,
+            "weight": "bold"
+          }
+        },
+        {
+          "id": "sidebarRestedToday",
+          "type": "label",
+          "text": "0 min",
+          "font": {
+            "size": 24,
+            "weight": "medium",
+            "monospaced": "digits"
+          }
+        },
+        {
+          "id": "sidebarRestedTotal",
+          "type": "label",
+          "text": "All-time: —",
+          "colour": "muted",
+          "font": {
+            "size": 11
+          }
+        }
+      ]
+    },
+    {
+      "type": "label",
+      "text": "DISPLAYS  (CLICK TO TOGGLE)",
+      "colour": "muted",
+      "font": {
+        "size": 10,
+        "weight": "bold"
+      }
+    },
+    {
+      "id": "displaysList",
+      "type": "view",
+      "layout": "inline",
+      "direction": "vertical",
+      "spacing": 4,
+      "components": [
+        {
+          "type": "label",
+          "text": "Detecting displays…",
+          "colour": "subtle",
+          "font": {
+            "size": 11
+          }
+        }
+      ]
+    },
+    {
+      "id": "sidebarFeedback",
+      "type": "label",
+      "text": "",
+      "colour": "gold",
+      "font": {
+        "size": 11
+      }
+    },
+    {
+      "type": "label",
+      "text": "SHORTCUTS",
+      "colour": "muted",
+      "font": {
+        "size": 10,
+        "weight": "bold"
+      }
+    },
+    {
+      "type": "view",
+      "layout": "form",
+      "spacing": 3,
+      "components": [
+        { "type": "label", "text": "1–4", "colour": "gold", "font": { "size": 11, "weight": "bold" } },
+        { "type": "label", "text": "Switch mode", "colour": "muted", "font": { "size": 11 } },
+        { "type": "label", "text": "Space", "colour": "gold", "font": { "size": 11, "weight": "bold" } },
+        { "type": "label", "text": "Black out / Wake", "colour": "muted", "font": { "size": 11 } },
+        { "type": "label", "text": "V  /  P", "colour": "gold", "font": { "size": 11, "weight": "bold" } },
+        { "type": "label", "text": "Only Video / Pin", "colour": "muted", "font": { "size": 11 } },
+        { "type": "label", "text": "⌘,  /  ⎋", "colour": "gold", "font": { "size": 11, "weight": "bold" } },
+        { "type": "label", "text": "Settings / Close", "colour": "muted", "font": { "size": 11 } }
+      ]
+    }
+  ]
+}

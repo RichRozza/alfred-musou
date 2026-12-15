@@ -1,0 +1,789 @@
+{
+  "constraints": {
+    "region": "centre"
+  },
+  "type": "view",
+  "layout": "inline",
+  "direction": "vertical",
+  "padding": 18,
+  "spacing": 12,
+  "components": [
+    {
+      "id": "deckHeaderBar",
+      "type": "view",
+      "layout": "border",
+      "background": "cardbg",
+      "cornerradius": 10,
+      "padding": 10,
+      "components": [
+        {
+          "constraints": {
+            "region": "left"
+          },
+          "type": "view",
+          "layout": "inline",
+          "direction": "vertical",
+          "spacing": 2,
+          "components": [
+            {
+              "id": "bannerTitle",
+              "type": "label",
+              "text": "Musou Control Deck",
+              "font": {
+                "size": 15,
+                "weight": "bold"
+              }
+            },
+            {
+              "id": "bannerSubtitle",
+              "type": "label",
+              "text": "Checking Musou status…",
+              "colour": "muted",
+              "font": {
+                "size": 11
+              }
+            }
+          ]
+        },
+        {
+          "constraints": {
+            "region": "right",
+            "position": "right"
+          },
+          "id": "bannerActionButton",
+          "type": "button",
+          "text": "Open Panel",
+          "events": [
+            {
+              "triggers": "actioned",
+              "action": {
+                "type": "script",
+                "src": "scripts/run-deck-action",
+                "args": "banner-action"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "label",
+      "text": "MODES  (1–4)",
+      "colour": "muted",
+      "font": {
+        "size": 10,
+        "weight": "bold"
+      }
+    },
+    {
+      "type": "view",
+      "layout": "grid",
+      "cols": 4,
+      "rows": 1,
+      "spacing": 8,
+      "components": [
+        {
+          "id": "cardModeWork",
+          "type": "view",
+          "layout": "stack",
+          "background": "cardbg",
+          "cornerradius": 10,
+          "padding": 6,
+          "components": [
+            {
+              "id": "btnModeWork",
+              "type": "button",
+              "text": "1  Work Focus",
+              "bordered": false,
+              "tooltip": "Isolate your active window (1)",
+              "events": [
+                {
+                  "triggers": "actioned",
+                  "action": {
+                    "type": "script",
+                    "src": "scripts/run-deck-action",
+                    "args": "work-focus"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cardModeFollow",
+          "type": "view",
+          "layout": "stack",
+          "background": "cardbg",
+          "cornerradius": 10,
+          "padding": 6,
+          "components": [
+            {
+              "id": "btnModeFollow",
+              "type": "button",
+              "text": "2  Follow Mouse",
+              "bordered": false,
+              "tooltip": "Light whichever window you click or point at (2)",
+              "events": [
+                {
+                  "triggers": "actioned",
+                  "action": {
+                    "type": "script",
+                    "src": "scripts/run-deck-action",
+                    "args": "follow-mouse"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cardModeAway",
+          "type": "view",
+          "layout": "stack",
+          "background": "cardbg",
+          "cornerradius": 10,
+          "padding": 6,
+          "components": [
+            {
+              "id": "btnModeAway",
+              "type": "button",
+              "text": "3  Away",
+              "bordered": false,
+              "tooltip": "Black out idle screens cleanly without sleep scramble (3)",
+              "events": [
+                {
+                  "triggers": "actioned",
+                  "action": {
+                    "type": "script",
+                    "src": "scripts/run-deck-action",
+                    "args": "away"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cardModeCustom",
+          "type": "view",
+          "layout": "stack",
+          "background": "cardbg",
+          "cornerradius": 10,
+          "padding": 6,
+          "components": [
+            {
+              "id": "btnModeCustom",
+              "type": "button",
+              "text": "4  Custom",
+              "bordered": false,
+              "tooltip": "Keep and Vanish per-window choices (4)",
+              "events": [
+                {
+                  "triggers": "actioned",
+                  "action": {
+                    "type": "script",
+                    "src": "scripts/run-deck-action",
+                    "args": "custom"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "label",
+      "text": "QUICK ACTIONS",
+      "colour": "muted",
+      "font": {
+        "size": 10,
+        "weight": "bold"
+      }
+    },
+    {
+      "type": "view",
+      "layout": "grid",
+      "cols": 4,
+      "rows": 1,
+      "spacing": 8,
+      "components": [
+        {
+          "id": "cardBlackout",
+          "type": "view",
+          "layout": "stack",
+          "background": "cardbg",
+          "cornerradius": 10,
+          "padding": 6,
+          "components": [
+            {
+              "id": "btnBlackout",
+              "type": "button",
+              "text": "Black out Now",
+              "bordered": false,
+              "tooltip": "Drop covered screens to pure #000000 black (Space)",
+              "events": [
+                {
+                  "triggers": "actioned",
+                  "action": {
+                    "type": "script",
+                    "src": "scripts/run-deck-action",
+                    "args": "blackout"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cardWake",
+          "type": "view",
+          "layout": "stack",
+          "background": "cardbg",
+          "cornerradius": 10,
+          "padding": 6,
+          "components": [
+            {
+              "id": "btnWake",
+              "type": "button",
+              "text": "Wake Screens",
+              "bordered": false,
+              "tooltip": "Lift any active blackout (Space)",
+              "events": [
+                {
+                  "triggers": "actioned",
+                  "action": {
+                    "type": "script",
+                    "src": "scripts/run-deck-action",
+                    "args": "dismiss"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cardPin",
+          "type": "view",
+          "layout": "stack",
+          "background": "cardbg",
+          "cornerradius": 10,
+          "padding": 6,
+          "components": [
+            {
+              "id": "btnPin",
+              "type": "button",
+              "text": "Pin Window",
+              "bordered": false,
+              "tooltip": "Pin or unpin your active window beside Work Focus (P)",
+              "events": [
+                {
+                  "triggers": "actioned",
+                  "action": {
+                    "type": "script",
+                    "src": "scripts/run-deck-action",
+                    "args": "pin"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cardVideoOnly",
+          "type": "view",
+          "layout": "stack",
+          "background": "cardbg",
+          "cornerradius": 10,
+          "padding": 6,
+          "components": [
+            {
+              "id": "btnVideoOnly",
+              "type": "button",
+              "text": "Only the Video",
+              "bordered": false,
+              "tooltip": "Toggle Only the Video browser isolation (V)",
+              "events": [
+                {
+                  "triggers": "actioned",
+                  "action": {
+                    "type": "script",
+                    "src": "scripts/run-deck-action",
+                    "args": "toggle-video-only"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "label",
+      "text": "SHADE & BROWSER BARS",
+      "colour": "muted",
+      "font": {
+        "size": 10,
+        "weight": "bold"
+      }
+    },
+    {
+      "type": "view",
+      "layout": "grid",
+      "cols": 4,
+      "rows": 1,
+      "spacing": 8,
+      "components": [
+        {
+          "id": "cardShadeBlack",
+          "type": "view",
+          "layout": "stack",
+          "background": "cardbg",
+          "cornerradius": 10,
+          "padding": 6,
+          "components": [
+            {
+              "id": "btnShadeBlack",
+              "type": "button",
+              "text": "Pure Black",
+              "bordered": false,
+              "tooltip": "Pure #000000 OLED pixel-off black",
+              "events": [
+                {
+                  "triggers": "actioned",
+                  "action": {
+                    "type": "script",
+                    "src": "scripts/run-deck-action",
+                    "args": "shade-black"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cardShade75",
+          "type": "view",
+          "layout": "stack",
+          "background": "cardbg",
+          "cornerradius": 10,
+          "padding": 6,
+          "components": [
+            {
+              "id": "btnShade75",
+              "type": "button",
+              "text": "Dim 75%",
+              "bordered": false,
+              "tooltip": "75% dim backdrop (Supporter)",
+              "events": [
+                {
+                  "triggers": "actioned",
+                  "action": {
+                    "type": "script",
+                    "src": "scripts/run-deck-action",
+                    "args": "shade-dim-75"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cardShade50",
+          "type": "view",
+          "layout": "stack",
+          "background": "cardbg",
+          "cornerradius": 10,
+          "padding": 6,
+          "components": [
+            {
+              "id": "btnShade50",
+              "type": "button",
+              "text": "Dim 50%",
+              "bordered": false,
+              "tooltip": "50% soft dim backdrop (Supporter)",
+              "events": [
+                {
+                  "triggers": "actioned",
+                  "action": {
+                    "type": "script",
+                    "src": "scripts/run-deck-action",
+                    "args": "shade-dim-50"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cardRestBars",
+          "type": "view",
+          "layout": "stack",
+          "background": "cardbg",
+          "cornerradius": 10,
+          "padding": 6,
+          "components": [
+            {
+              "id": "btnRestBars",
+              "type": "button",
+              "text": "Rest Bars",
+              "bordered": false,
+              "tooltip": "Black out static Chrome/Safari top tab bars (Supporter)",
+              "events": [
+                {
+                  "triggers": "actioned",
+                  "action": {
+                    "type": "script",
+                    "src": "scripts/run-deck-action",
+                    "args": "toggle-rest-bars"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "label",
+      "text": "WAKE SHADERS  (120 Hz METAL)",
+      "colour": "muted",
+      "font": {
+        "size": 10,
+        "weight": "bold"
+      }
+    },
+    {
+      "type": "view",
+      "layout": "grid",
+      "cols": 3,
+      "rows": 3,
+      "spacing": 6,
+      "components": [
+        {
+          "id": "cardFxInstant",
+          "type": "view",
+          "layout": "stack",
+          "background": "cardbg",
+          "cornerradius": 8,
+          "padding": 4,
+          "components": [
+            {
+              "id": "btnFxInstant",
+              "type": "button",
+              "text": "Instant",
+              "bordered": false,
+              "events": [
+                {
+                  "triggers": "actioned",
+                  "action": {
+                    "type": "script",
+                    "src": "scripts/run-deck-action",
+                    "args": "effect-instant"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cardFxFade",
+          "type": "view",
+          "layout": "stack",
+          "background": "cardbg",
+          "cornerradius": 8,
+          "padding": 4,
+          "components": [
+            {
+              "id": "btnFxFade",
+              "type": "button",
+              "text": "Fade",
+              "bordered": false,
+              "events": [
+                {
+                  "triggers": "actioned",
+                  "action": {
+                    "type": "script",
+                    "src": "scripts/run-deck-action",
+                    "args": "effect-fade"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cardFxDissolve",
+          "type": "view",
+          "layout": "stack",
+          "background": "cardbg",
+          "cornerradius": 8,
+          "padding": 4,
+          "components": [
+            {
+              "id": "btnFxDissolve",
+              "type": "button",
+              "text": "Dissolve",
+              "bordered": false,
+              "events": [
+                {
+                  "triggers": "actioned",
+                  "action": {
+                    "type": "script",
+                    "src": "scripts/run-deck-action",
+                    "args": "effect-dissolve"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cardFxSnap",
+          "type": "view",
+          "layout": "stack",
+          "background": "cardbg",
+          "cornerradius": 8,
+          "padding": 4,
+          "components": [
+            {
+              "id": "btnFxSnap",
+              "type": "button",
+              "text": "Snap",
+              "bordered": false,
+              "events": [
+                {
+                  "triggers": "actioned",
+                  "action": {
+                    "type": "script",
+                    "src": "scripts/run-deck-action",
+                    "args": "effect-snap"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cardFxFluid",
+          "type": "view",
+          "layout": "stack",
+          "background": "cardbg",
+          "cornerradius": 8,
+          "padding": 4,
+          "components": [
+            {
+              "id": "btnFxFluid",
+              "type": "button",
+              "text": "Fluid",
+              "bordered": false,
+              "events": [
+                {
+                  "triggers": "actioned",
+                  "action": {
+                    "type": "script",
+                    "src": "scripts/run-deck-action",
+                    "args": "effect-fluid"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cardFxAperture",
+          "type": "view",
+          "layout": "stack",
+          "background": "cardbg",
+          "cornerradius": 8,
+          "padding": 4,
+          "components": [
+            {
+              "id": "btnFxAperture",
+              "type": "button",
+              "text": "Aperture",
+              "bordered": false,
+              "events": [
+                {
+                  "triggers": "actioned",
+                  "action": {
+                    "type": "script",
+                    "src": "scripts/run-deck-action",
+                    "args": "effect-aperture"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cardFxBurn",
+          "type": "view",
+          "layout": "stack",
+          "background": "cardbg",
+          "cornerradius": 8,
+          "padding": 4,
+          "components": [
+            {
+              "id": "btnFxBurn",
+              "type": "button",
+              "text": "Burn",
+              "bordered": false,
+              "events": [
+                {
+                  "triggers": "actioned",
+                  "action": {
+                    "type": "script",
+                    "src": "scripts/run-deck-action",
+                    "args": "effect-burn"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cardFxEclipse",
+          "type": "view",
+          "layout": "stack",
+          "background": "cardbg",
+          "cornerradius": 8,
+          "padding": 4,
+          "components": [
+            {
+              "id": "btnFxEclipse",
+              "type": "button",
+              "text": "Eclipse",
+              "bordered": false,
+              "events": [
+                {
+                  "triggers": "actioned",
+                  "action": {
+                    "type": "script",
+                    "src": "scripts/run-deck-action",
+                    "args": "effect-eclipse"
+                  }
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "cardFxBlackhole",
+          "type": "view",
+          "layout": "stack",
+          "background": "cardbg",
+          "cornerradius": 8,
+          "padding": 4,
+          "components": [
+            {
+              "id": "btnFxBlackhole",
+              "type": "button",
+              "text": "Black Hole",
+              "bordered": false,
+              "events": [
+                {
+                  "triggers": "actioned",
+                  "action": {
+                    "type": "script",
+                    "src": "scripts/run-deck-action",
+                    "args": "effect-blackhole"
+                  }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "label",
+      "text": "PAUSE & PREFERENCES",
+      "colour": "muted",
+      "font": {
+        "size": 10,
+        "weight": "bold"
+      }
+    },
+    {
+      "type": "view",
+      "layout": "grid",
+      "cols": 5,
+      "rows": 1,
+      "spacing": 6,
+      "components": [
+        {
+          "type": "button",
+          "text": "Pause 15m",
+          "events": [
+            {
+              "triggers": "actioned",
+              "action": {
+                "type": "script",
+                "src": "scripts/run-deck-action",
+                "args": "pause-15m"
+              }
+            }
+          ]
+        },
+        {
+          "type": "button",
+          "text": "Pause 1h",
+          "events": [
+            {
+              "triggers": "actioned",
+              "action": {
+                "type": "script",
+                "src": "scripts/run-deck-action",
+                "args": "pause-1h"
+              }
+            }
+          ]
+        },
+        {
+          "type": "button",
+          "text": "Tomorrow",
+          "events": [
+            {
+              "triggers": "actioned",
+              "action": {
+                "type": "script",
+                "src": "scripts/run-deck-action",
+                "args": "pause-tomorrow"
+              }
+            }
+          ]
+        },
+        {
+          "type": "button",
+          "text": "Resume",
+          "events": [
+            {
+              "triggers": "actioned",
+              "action": {
+                "type": "script",
+                "src": "scripts/run-deck-action",
+                "args": "resume"
+              }
+            }
+          ]
+        },
+        {
+          "type": "button",
+          "text": "Settings…",
+          "tooltip": "Open Musou Settings (⌘,)",
+          "events": [
+            {
+              "triggers": "actioned",
+              "action": {
+                "type": "script",
+                "src": "scripts/run-deck-action",
+                "args": "settings"
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+#!/usr/bin/osascript -l JavaScript
+ObjC.import("Foundation");
+
+eval?.(
+  $.NSString.stringWithContentsOfFileEncodingError(
+    "./scripts/common",
+    $.NSUTF8StringEncoding,
+    undefined
+  ).js
+);
+
+function run() {
+  const ctx = loadDeckContext();
+  return JSON.stringify(buildDeckUpdate(ctx, "", false));
+}

@@ -1,0 +1,496 @@
+ObjC.import("Foundation");
+ObjC.import("stdlib");
+
+var fm = $.NSFileManager.defaultManager;
+var homeDir = ObjC.unwrap($.NSHomeDirectory());
+
+var DOWNLOAD_URL = "https://musouapp.com";
+var STATE_JSON_PATH = homeDir + "/Library/Logs/Musou-state.json";
+
+var ALLOWED_URL_ACTIONS = new Set([
+  "work-focus",
+  "pin",
+  "only-video",
+  "follow-mouse",
+  "away",
+  "custom",
+  "blackout",
+  "dismiss",
+  "pause-15m",
+  "pause-1h",
+  "pause-tomorrow",
+  "resume",
+  "shade-black",
+  "shade-dim-75",
+  "shade-dim-50",
+  "effect-instant",
+  "effect-fade",
+  "effect-dissolve",
+  "effect-snap",
+  "effect-fluid",
+  "effect-aperture",
+  "effect-burn",
+  "effect-eclipse",
+  "effect-blackhole",
+  "toggle-video-only",
+  "toggle-rest-bars",
+  "stream-video",
+  "stream-video-chat",
+  "stream-whole",
+  "toggle-display-1",
+  "toggle-display-2",
+  "toggle-display-3",
+  "toggle-display-4",
+  "settings",
+  "panel",
+]);
+
+function envVar(key) {
+  const val = $.NSProcessInfo.processInfo.environment.objectForKey(key);
+  return val ? ObjC.unwrap(val) : "";
+}
+
+function fileExists(p) {
+  return fm.fileExistsAtPath(p);
+}
+
+function isExecutable(p) {
+  return fm.isExecutableFileAtPath(p);
+}
+
+function runCmd(bin, args) {
+  try {
+    const task = $.NSTask.alloc.init;
+    task.launchPath = bin;
+    task.arguments = args;
+    const outPipe = $.NSPipe.pipe;
+    task.standardOutput = outPipe;
+    task.standardError = $.NSPipe.pipe;
+    task.launch;
+    task.waitUntilExit;
+    const data = outPipe.fileHandleForReading.readDataToEndOfFile;
+    const str = $.NSString.alloc.initWithDataEncoding(data, $.NSUTF8StringEncoding);
+    return {
+      status: task.terminationStatus,
+      stdout: str ? ObjC.unwrap(str).trim() : "",
+    };
+  } catch (e) {
+    return { status: -1, stdout: "" };
+  }
+}
+
+function readTextFile(path) {
+  if (!fileExists(path)) return null;
+  try {
+    const str = $.NSString.stringWithContentsOfFileEncodingError(
+      path,
+      $.NSUTF8StringEncoding,
+      null
+    );
+    return str ? ObjC.unwrap(str) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+function readDefault(key) {
+  const res = runCmd("/usr/bin/defaults", ["read", "local.oledsaver", key]);
+  return res.status === 0 ? res.stdout : null;
+}
+
+function readBoolDefault(key, fallback) {
+  const raw = readDefault(key);
+  if (raw === null) return fallback;
+  const low = raw.toLowerCase();
+  return low === "1" || low === "true";
+}
+
+function readNumDefault(key, fallback) {
+  const raw = readDefault(key);
+  if (raw === null) return fallback;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : fallback;
+}
+
+function findMusouApp() {
+  if (envVar("MUSOU_TEST_NOT_INSTALLED") === "1") return null;
+  const candidates = ["/Applications/Musou.app", homeDir + "/Applications/Musou.app"];
+  for (const c of candidates) {
+    if (fileExists(c)) return c;
+  }
+  const res = runCmd("/usr/bin/mdfind", [
+    "kMDItemCFBundleIdentifier == 'local.oledsaver' || kMDItemCFBundleIdentifier == 'com.ilveri.oledsaver'",
+  ]);
+  if (res.status === 0 && res.stdout) {
+    const lines = res.stdout.split("\n").map((s) => s.trim()).filter(Boolean);
+    for (const line of lines) {
+      if (line.endsWith(".app") && fileExists(line)) return line;
+    }
+  }
+  return null;
+}
+
+function isMusouRunning() {
+  if (envVar("MUSOU_TEST_MOCK_JSON")) return true;
+  const r1 = runCmd("/usr/bin/pgrep", ["-x", "OLEDSaver"]);
+  if (r1.status === 0 && r1.stdout.length > 0) return true;
+  const r2 = runCmd("/usr/bin/pgrep", ["-x", "Musou"]);
+  return r2.status === 0 && r2.stdout.length > 0;
+}
+
+function parseSnapshot(raw) {
+  if (!raw) return null;
+  try {
+    const obj = JSON.parse(raw);
+    if (obj && typeof obj === "object" && obj.config) return obj;
+  } catch (e) {}
+  return null;
+}
+
+function loadDeckContext() {
+  const appPath = findMusouApp();
+  if (!appPath) {
+    return {
+      installed: false,
+      running: false,
+      appPath: null,
+      allowURLAutomation: false,
+      snapshot: null,
+    };
+  }
+
+  let snapshot = null;
+  const mockPath = envVar("MUSOU_TEST_MOCK_JSON");
+  if (mockPath) {
+    snapshot = parseSnapshot(readTextFile(mockPath));
+  } else {
+    const oledctl = appPath + "/Contents/MacOS/oledctl";
+    if (isExecutable(oledctl)) {
+      const jsonRes = runCmd(oledctl, ["status", "--json"]);
+      if (jsonRes.status === 0 && jsonRes.stdout) {
+        snapshot = parseSnapshot(jsonRes.stdout);
+      }
+      if (!snapshot && isMusouRunning()) {
+        // Graceful fallback for Musou 1.4.0 before status --json landed
+        runCmd(oledctl, ["status", "inspect"]);
+        $.NSThread.sleepForTimeInterval(0.03);
+        snapshot = parseSnapshot(readTextFile(STATE_JSON_PATH));
+      }
+    }
+  }
+
+  const running = Boolean(snapshot) || isMusouRunning();
+  const forceAutoOff = envVar("MUSOU_TEST_AUTOMATION_OFF") === "1";
+  let allowAuto;
+  if (forceAutoOff) {
+    allowAuto = false;
+  } else if (snapshot && snapshot.config && typeof snapshot.config.allowURLAutomation === "boolean") {
+    allowAuto = snapshot.config.allowURLAutomation;
+  } else {
+    allowAuto = readBoolDefault("allowURLAutomation", false);
+  }
+
+  // Enrich 1.4.0 fallback snapshots with local defaults so the Deck stays accurate
+  if (snapshot && snapshot.config) {
+    if (typeof snapshot.config.shade !== "number") {
+      snapshot.config.shade = readNumDefault("workFocusShade", 1.0);
+    }
+    if (typeof snapshot.config.enabled !== "boolean") {
+      snapshot.config.enabled = readBoolDefault("enabled", true);
+    }
+    if (typeof snapshot.restedTodaySeconds !== "number") {
+      snapshot.restedTodaySeconds = Math.round(readNumDefault("restedSeconds", 0));
+    }
+    if (typeof snapshot.restedTotalSeconds !== "number") {
+      snapshot.restedTotalSeconds = Math.round(
+        readNumDefault("restedTotalSeconds", snapshot.restedTodaySeconds)
+      );
+    }
+  }
+
+  return {
+    installed: true,
+    running,
+    appPath,
+    allowURLAutomation: allowAuto,
+    snapshot,
+  };
+}
+
+function normalizeMode(rawMode) {
+  const m = String(rawMode || "").toLowerCase();
+  if (m.includes("work")) return "work";
+  if (m.includes("follow")) return "follow";
+  if (m.includes("custom")) return "custom";
+  if (m.includes("away")) return "away";
+  return "";
+}
+
+function modeDisplayName(norm) {
+  switch (norm) {
+    case "work":
+      return "Work Focus";
+    case "follow":
+      return "Follow the Mouse";
+    case "custom":
+      return "Custom";
+    case "away":
+      return "Away";
+    default:
+      return "—";
+  }
+}
+
+function effectDisplayName(raw) {
+  const map = {
+    instant: "Instant",
+    fade: "Fade",
+    dissolve: "Dissolve",
+    snap: "Snap",
+    melt: "Fluid",
+    fluid: "Fluid",
+    tv: "Aperture",
+    aperture: "Aperture",
+    ink: "Burn",
+    burn: "Burn",
+    eclipse: "Eclipse",
+    blackhole: "Black Hole",
+  };
+  return map[String(raw || "").toLowerCase()] || "Fade";
+}
+
+function effectCardID(raw) {
+  const map = {
+    instant: "cardFxInstant",
+    fade: "cardFxFade",
+    dissolve: "cardFxDissolve",
+    snap: "cardFxSnap",
+    melt: "cardFxFluid",
+    fluid: "cardFxFluid",
+    tv: "cardFxAperture",
+    aperture: "cardFxAperture",
+    ink: "cardFxBurn",
+    burn: "cardFxBurn",
+    eclipse: "cardFxEclipse",
+    blackhole: "cardFxBlackhole",
+  };
+  return map[String(raw || "").toLowerCase()] || "cardFxFade";
+}
+
+function shadeDisplayName(val) {
+  if (val <= 0.55) return "Dim 50%";
+  if (val <= 0.8) return "Dim 75%";
+  return "Pure Black";
+}
+
+function formatRestedToday(seconds) {
+  const secs = Math.max(0, Math.round(Number(seconds) || 0));
+  const mins = Math.floor(secs / 60);
+  if (mins >= 60) {
+    return `${Math.floor(mins / 60)} h ${mins % 60} min`;
+  }
+  if (mins > 0) return `${mins} min`;
+  return `${secs} s`;
+}
+
+function formatRestedTotal(seconds) {
+  const secs = Math.max(0, Math.round(Number(seconds) || 0));
+  if (secs < 60) return `${secs}s`;
+  const mins = Math.floor(secs / 60);
+  if (mins < 60) return `${mins}m`;
+  const hours = Math.floor(mins / 60);
+  if (hours < 24) {
+    const remM = mins % 60;
+    return remM > 0 ? `${hours}h ${remM}m` : `${hours}h`;
+  }
+  const days = Math.floor(hours / 24);
+  const remH = hours % 24;
+  return remH > 0 ? `${days}d ${remH}h` : `${days}d`;
+}
+
+function buildDisplayComponents(monitors) {
+  if (!Array.isArray(monitors) || monitors.length === 0) {
+    return [
+      {
+        type: "label",
+        text: "Requires Musou 1.4.1+ live snapshot",
+        colour: "subtle",
+        font: { size: 11 },
+      },
+    ];
+  }
+  return monitors.slice(0, 4).map((m, idx) => {
+    const num = idx + 1;
+    const dot = m.enabled ? "●" : "○";
+    const hz = m.refreshHz ? ` · ${m.refreshHz}Hz` : "";
+    const state = m.enabled ? "" : " (Off)";
+    const label = `${dot} ${m.name || "Display " + num}${hz}${state}`;
+    return {
+      type: "view",
+      layout: "stack",
+      background: m.enabled ? "cardactive" : "cardbg",
+      cornerradius: 8,
+      padding: 5,
+      components: [
+        {
+          type: "button",
+          text: label,
+          bordered: false,
+          tooltip: `Toggle ${m.name || "Display " + num}`,
+          events: [
+            {
+              triggers: "actioned",
+              action: {
+                type: "script",
+                src: "scripts/run-deck-action",
+                args: `toggle-display-${num}`,
+              },
+            },
+          ],
+        },
+      ],
+    };
+  });
+}
+
+function buildDeckUpdate(ctx, feedbackMsg, triggerNow) {
+  const ids = {};
+  const allModeCards = ["cardModeWork", "cardModeFollow", "cardModeAway", "cardModeCustom"];
+  const allShadeCards = ["cardShadeBlack", "cardShade75", "cardShade50"];
+  const allFxCards = [
+    "cardFxInstant",
+    "cardFxFade",
+    "cardFxDissolve",
+    "cardFxSnap",
+    "cardFxFluid",
+    "cardFxAperture",
+    "cardFxBurn",
+    "cardFxEclipse",
+    "cardFxBlackhole",
+  ];
+  for (const id of [...allModeCards, ...allShadeCards, ...allFxCards, "cardVideoOnly", "cardRestBars", "cardBlackout", "cardWake"]) {
+    ids[id] = { background: "cardbg" };
+  }
+
+  if (!ctx.installed) {
+    ids.deckHeaderBar = { background: "bannerbg" };
+    ids.bannerTitle = { text: "Musou for Mac is not installed", colour: "amber" };
+    ids.bannerSubtitle = {
+      text: "2.6 MB native Swift & Metal · 7-day trial · $0 free on 1 screen",
+    };
+    ids.bannerActionButton = { text: "Download Musou" };
+    ids.sidebarVersion = { text: "Not installed" };
+    ids.sidebarStatus = { text: "Not Installed", colour: "amber" };
+    ids.sidebarMode = { text: "Mode: —" };
+    ids.sidebarDetail = { text: "Visit musouapp.com to install" };
+    ids.sidebarPinned = { text: "Pinned: —" };
+    ids.sidebarRestedToday = { text: "0 min" };
+    ids.sidebarRestedTotal = { text: "All-time: —" };
+    ids.displaysList = {
+      components: [
+        {
+          type: "label",
+          text: "Install Musou to control displays",
+          colour: "subtle",
+          font: { size: 11 },
+        },
+      ],
+    };
+    ids.sidebarFeedback = { text: feedbackMsg || "" };
+    return { update: { ids }, pulse: { interval: 0 } };
+  }
+
+  const snap = ctx.snapshot;
+  const cfg = (snap && snap.config) || {};
+  const geom = (snap && snap.geometry) || {};
+  const normMode = normalizeMode(cfg.mode);
+  const overlayShown = Boolean(geom.overlayShown);
+  const enabled = cfg.enabled !== false;
+  const shade = typeof cfg.shade === "number" ? cfg.shade : 1.0;
+  const wakeEffect = cfg.wakeEffect || "fade";
+  const videoOnly = Boolean(cfg.videoOnly);
+  const restBars = Boolean(cfg.restBrowserBars);
+  const version = (snap && snap.version) || "1.4.x";
+
+  if (!ctx.allowURLAutomation) {
+    ids.deckHeaderBar = { background: "bannerbg" };
+    ids.bannerTitle = { text: "Enable URL Automation (One-Time)", colour: "amber" };
+    ids.bannerSubtitle = {
+      text: "Musou > Settings > More > Automation > Allow URL automation",
+    };
+    ids.bannerActionButton = { text: "Open Settings" };
+  } else if (!ctx.running) {
+    ids.deckHeaderBar = { background: "bannerbg" };
+    ids.bannerTitle = { text: "Musou is not running", colour: "amber" };
+    ids.bannerSubtitle = { text: "Click Launch Musou to start the menu-bar app" };
+    ids.bannerActionButton = { text: "Launch Musou" };
+  } else {
+    ids.deckHeaderBar = { background: "cardbg" };
+    ids.bannerTitle = { text: "Musou Control Deck", colour: "labelColor" };
+    ids.bannerSubtitle = {
+      text: overlayShown
+        ? `Pure #000000 active · ${modeDisplayName(normMode)} · ${effectDisplayName(wakeEffect)}`
+        : `${modeDisplayName(normMode)} · ${shadeDisplayName(shade)} · ${effectDisplayName(wakeEffect)}`,
+    };
+    ids.bannerActionButton = { text: "Open Panel" };
+  }
+
+  // Highlight active mode, quick toggles, shade, and shader
+  if (normMode === "work") ids.cardModeWork = { background: "cardactive" };
+  if (normMode === "follow") ids.cardModeFollow = { background: "cardactive" };
+  if (normMode === "away") ids.cardModeAway = { background: "cardactive" };
+  if (normMode === "custom") ids.cardModeCustom = { background: "cardactive" };
+
+  if (overlayShown) ids.cardBlackout = { background: "cardactive" };
+  if (videoOnly) ids.cardVideoOnly = { background: "cardactive" };
+  if (restBars) ids.cardRestBars = { background: "cardactive" };
+
+  if (shade <= 0.55) ids.cardShade50 = { background: "cardactive" };
+  else if (shade <= 0.8) ids.cardShade75 = { background: "cardactive" };
+  else ids.cardShadeBlack = { background: "cardactive" };
+
+  ids[effectCardID(wakeEffect)] = { background: "cardactive" };
+
+  // Live Sidebar
+  ids.sidebarVersion = { text: `v${version}` };
+  if (!ctx.running) {
+    ids.sidebarStatus = { text: "Stopped", colour: "amber" };
+  } else if (!enabled) {
+    ids.sidebarStatus = { text: "Paused", colour: "amber" };
+  } else if (overlayShown) {
+    ids.sidebarStatus = { text: "Blackout Active", colour: "green" };
+  } else {
+    ids.sidebarStatus = { text: "Ready", colour: "gold" };
+  }
+
+  ids.sidebarMode = { text: `Mode: ${modeDisplayName(normMode)}` };
+  ids.sidebarDetail = {
+    text: `${shadeDisplayName(shade)} · ${effectDisplayName(wakeEffect)}${videoOnly ? " · Video" : ""}`,
+  };
+
+  const pinned = Array.isArray(snap && snap.pinnedWindows) ? snap.pinnedWindows : [];
+  if (pinned.length > 0) {
+    const names = pinned.map((p) => p.owner || "Window").slice(0, 3).join(", ");
+    ids.sidebarPinned = { text: `Pinned (${pinned.length}): ${names}` };
+  } else {
+    ids.sidebarPinned = { text: "Pinned: None" };
+  }
+
+  const todaySec = (snap && snap.restedTodaySeconds) || 0;
+  const totalSec = (snap && snap.restedTotalSeconds) || todaySec;
+  ids.sidebarRestedToday = { text: formatRestedToday(todaySec) };
+  ids.sidebarRestedTotal = {
+    text: totalSec > 0 ? `All-time: ${formatRestedTotal(totalSec)}` : "All-time: 0m",
+  };
+
+  ids.displaysList = {
+    components: buildDisplayComponents(snap && snap.monitors),
+  };
+
+  ids.sidebarFeedback = { text: feedbackMsg || "" };
+
+  return {
+    update: { ids },
+    pulse: triggerNow ? { now: true, interval: 2 } : { interval: 2 },
+  };
+}

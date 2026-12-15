@@ -7,8 +7,13 @@ ObjC.import("stdlib");
 const fm = $.NSFileManager.defaultManager;
 const homeDir = ObjC.unwrap($.NSHomeDirectory());
 
-const DOWNLOAD_URL = "https://musouapp.com/?ref=alfred";
-const INSTALL_GUIDE_URL = "https://musouapp.com/install?ref=alfred";
+const DOWNLOAD_URL = "https://musouapp.com";
+const INSTALL_GUIDE_URL = "https://musouapp.com/install";
+
+function envVar(key) {
+  const val = $.NSProcessInfo.processInfo.environment.objectForKey(key);
+  return val ? ObjC.unwrap(val) : "";
+}
 
 function fileExists(p) {
   return fm.fileExistsAtPath(p);
@@ -40,10 +45,7 @@ function runCmd(bin, args) {
 }
 
 function findMusouApp() {
-  const testNotInstalled = ObjC.unwrap(
-    $.NSProcessInfo.processInfo.environment.objectForKey("MUSOU_TEST_NOT_INSTALLED") || ""
-  );
-  if (testNotInstalled === "1") {
+  if (envVar("MUSOU_TEST_NOT_INSTALLED") === "1") {
     return null;
   }
 
@@ -72,10 +74,7 @@ function findMusouApp() {
 }
 
 function isURLAutomationEnabled() {
-  const testOff = ObjC.unwrap(
-    $.NSProcessInfo.processInfo.environment.objectForKey("MUSOU_TEST_AUTOMATION_OFF") || ""
-  );
-  if (testOff === "1") {
+  if (envVar("MUSOU_TEST_AUTOMATION_OFF") === "1") {
     return false;
   }
   const res = runCmd("/usr/bin/defaults", ["read", "local.oledsaver", "allowURLAutomation"]);
@@ -87,7 +86,8 @@ function isURLAutomationEnabled() {
 }
 
 function readLiveStatus() {
-  const statePath = homeDir + "/Library/Logs/Musou-state.json";
+  const mockPath = envVar("MUSOU_TEST_MOCK_JSON");
+  const statePath = mockPath || (homeDir + "/Library/Logs/Musou-state.json");
   if (!fileExists(statePath)) {
     return null;
   }
@@ -119,13 +119,16 @@ function formatModeLabel(status) {
   if (!status) {
     return "";
   }
-  const map = {
-    workFocus: "Work Focus",
-    followMouse: "Follow the Mouse",
-    away: "Away",
-    custom: "Custom",
-  };
-  const label = map[status.mode] || status.mode;
+  const low = status.mode.toLowerCase();
+  const label = low.includes("work")
+    ? "Work Focus"
+    : low.includes("follow")
+    ? "Follow the Mouse"
+    : low.includes("custom")
+    ? "Custom"
+    : low.includes("away")
+    ? "Away"
+    : status.mode;
   const state = status.overlayShown ? "Blackout Active" : "Ready";
   return status.videoOnly ? `${label} + Only the Video (${state})` : `${label} (${state})`;
 }
@@ -142,7 +145,7 @@ function run(argv) {
         {
           uid: "musou-download",
           title: "Musou for Mac Is Not Installed",
-          subtitle: "Press Enter to download Musou (3.9 MB native Swift & Metal, 14-day full trial, $0 free on 1 screen)",
+          subtitle: "Press Enter to download Musou (2.6 MB native Swift & Metal, 7-day full trial, $0 free on 1 screen)",
           arg: "open-url:" + DOWNLOAD_URL,
           valid: true,
         },
@@ -166,7 +169,6 @@ function run(argv) {
     ? (statusTag ? ` | Status: ${statusTag}` : "")
     : " | Note: Enable URL automation in Musou Settings > More > Automation";
 
-  // Dedicated quick syntax: "musou alert <message>"
   if (lower.startsWith("alert ")) {
     const msg = trimmed.slice(6).trim();
     if (msg.length > 0) {
@@ -230,10 +232,10 @@ function run(argv) {
     {
       uid: "musou-follow-mouse",
       title: "Follow the Mouse",
-      subtitle: "Keep only the display under your cursor lit and black out idle monitors" + automationSuffix,
+      subtitle: "Point or click a window to light it while the rest stays pure black" + automationSuffix,
       arg: "url:follow-mouse",
       autocomplete: "follow mouse",
-      keywords: "follow mouse cursor multi monitor dual display open lid macbook",
+      keywords: "follow mouse cursor hover click window multi monitor dual display",
     },
     {
       uid: "musou-away",
@@ -244,10 +246,98 @@ function run(argv) {
       keywords: "away idle break sleep keep awake prevent scramble",
     },
     {
+      uid: "musou-custom",
+      title: "Custom Mode",
+      subtitle: "Keep and Vanish per-window choices (Supporter)" + automationSuffix,
+      arg: "url:custom",
+      autocomplete: "custom",
+      keywords: "custom keep vanish windows mode",
+    },
+    {
+      uid: "musou-shade-black",
+      title: "Shade: Pure Black (#000000)",
+      subtitle: "Full OLED pixel-off pure black backdrop" + automationSuffix,
+      arg: "url:shade-black",
+      autocomplete: "shade black",
+      keywords: "shade pure black oled 100%",
+    },
+    {
+      uid: "musou-shade-75",
+      title: "Shade: Dim 75%",
+      subtitle: "Dark 75% dim backdrop (Supporter)" + automationSuffix,
+      arg: "url:shade-dim-75",
+      autocomplete: "dim 75",
+      keywords: "shade dim 75 backdrop",
+    },
+    {
+      uid: "musou-shade-50",
+      title: "Shade: Dim 50%",
+      subtitle: "Soft 50% dim backdrop (Supporter)" + automationSuffix,
+      arg: "url:shade-dim-50",
+      autocomplete: "dim 50",
+      keywords: "shade dim 50 backdrop",
+    },
+    {
+      uid: "musou-effect-eclipse",
+      title: "Shader: Eclipse",
+      subtitle: "120 Hz Metal Eclipse blackout & wake transition (Supporter)" + automationSuffix,
+      arg: "url:effect-eclipse",
+      autocomplete: "eclipse",
+      keywords: "shader effect animation eclipse metal",
+    },
+    {
+      uid: "musou-effect-blackhole",
+      title: "Shader: Black Hole",
+      subtitle: "120 Hz Metal Black Hole blackout & wake transition (Supporter)" + automationSuffix,
+      arg: "url:effect-blackhole",
+      autocomplete: "blackhole",
+      keywords: "shader effect animation black hole metal",
+    },
+    {
+      uid: "musou-effect-fade",
+      title: "Shader: Fade",
+      subtitle: "Smooth fade blackout & wake transition" + automationSuffix,
+      arg: "url:effect-fade",
+      autocomplete: "fade",
+      keywords: "shader effect animation fade",
+    },
+    {
+      uid: "musou-pause-15m",
+      title: "Pause for 15 Minutes",
+      subtitle: "Temporarily pause Musou auto-blackout for 15 minutes" + automationSuffix,
+      arg: "url:pause-15m",
+      autocomplete: "pause 15",
+      keywords: "pause snooze 15m 15 minutes",
+    },
+    {
+      uid: "musou-pause-1h",
+      title: "Pause for 1 Hour",
+      subtitle: "Temporarily pause Musou auto-blackout for 1 hour" + automationSuffix,
+      arg: "url:pause-1h",
+      autocomplete: "pause 1h",
+      keywords: "pause snooze 1h 60 minutes hour",
+    },
+    {
+      uid: "musou-resume",
+      title: "Resume Musou",
+      subtitle: "End any active pause and resume OLED protection" + automationSuffix,
+      arg: "url:resume",
+      autocomplete: "resume",
+      keywords: "resume unpause enable start",
+    },
+    {
+      uid: "musou-rest-bars",
+      title: "Toggle Rest Browser Bars",
+      subtitle: "Black out static Chrome/Safari top bars while keeping page lit (Supporter)" + automationSuffix,
+      arg: "url:toggle-rest-bars",
+      autocomplete: "rest bars",
+      keywords: "rest browser bars chrome safari tab bar burn-in",
+    },
+    {
       uid: "musou-alert-prompt",
       title: "Send Agent Alert",
       subtitle: hasOledctl
-        ? "Type: musou alert <message> (or use keyword musoualert) to send a local oledctl alert"
+        ? "Type: alert <message> (or use keyword musoualert) to send a local oledctl alert"
         : "oledctl helper not found inside Musou.app",
       arg: "",
       autocomplete: "alert ",
@@ -305,7 +395,7 @@ function run(argv) {
     items.push({
       uid: "musou-no-match",
       title: `No Musou action matching "${trimmed}"`,
-      subtitle: "Try work, pin, video, blackout, wake, follow, away, settings, or: musou alert <message>",
+      subtitle: "Try work, pin, video, blackout, wake, follow, away, custom, shade, eclipse, pause, settings",
       valid: false,
     });
   }
